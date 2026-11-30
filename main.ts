@@ -7,22 +7,28 @@
 // line by a single gate regex, then written and verified by read-back.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const CLAUSES = [
-  'fix: the migration added a "deleted" column to users,',
-  "backfilled it true for all 41,208 of them,",
-  "and the welcome email thanked them for leaving",
-] as const;
+const SEGMENTS = {
+  mechanism: 'fix: the migration added a "deleted" column to users,',
+  scale: "backfilled it true for all 41,208 of them,",
+  punchline: "and the welcome email thanked them for leaving",
+} as const;
 
 const GATE = /^[^\r\n]{1,200}$/;
+const MAX_BYTES = 200;
 
 function buildEntry(): string {
-  return CLAUSES.join(" ");
+  return [SEGMENTS.mechanism, SEGMENTS.scale, SEGMENTS.punchline].join(" ");
 }
 
 function validate(entry: string): void {
   if (!GATE.test(entry)) {
     throw new Error(
       `entry must be one line of 1-200 characters, got ${entry.length} chars`,
+    );
+  }
+  if (Buffer.byteLength(entry, "utf8") > MAX_BYTES) {
+    throw new Error(
+      `entry must fit ${MAX_BYTES} bytes, got ${Buffer.byteLength(entry, "utf8")}`,
     );
   }
 }
